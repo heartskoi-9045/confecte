@@ -2,106 +2,279 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Confecte</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Confecte</title>
 
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+<style>
 
-    body {
-      width: 100vw;
-      height: 100vh;
-      overflow: hidden;
-      background-image: url('./background2.jpg');
-      background-size: cover;
-      background-position: center;
-      background-repeat: no-repeat;
-    }
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
 
-    .ant {
-      position: fixed;
-      width: 28px;
-      height: auto;
-      pointer-events: none;
-      user-select: none;
-      z-index: 10;
-      animation: disappear 15s linear forwards;
-    }
+body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #ffe8be;
+}
 
-    @keyframes disappear {
-      0%, 85% {
-        opacity: 1;
-      }
-      100% {
-        opacity: 0;
-      }
-    }
-  </style>
+/* 배경 */
+
+#stage {
+  position: absolute;
+  width: 1651px;
+  height: 928px;
+  left: 50%;
+  top: 50%;
+  transform-origin: center;
+  background: url('./backgroundbasic.jpg') center / 100% 100% no-repeat;
+}
+
+/* 단추 기본 설정 */
+
+.button-item {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-drag: none;
+  touch-action: manipulation;
+  transition: scale 0.12s ease,
+              filter 0.12s ease;
+}
+
+/* 마우스를 올렸을 때 */
+
+.button-item:not(.changed):hover {
+  scale: 1.06;
+  filter: brightness(1.04);
+}
+
+/* 단추를 누르고 있을 때 */
+
+.button-item:not(.changed):active {
+  scale: 0.85;
+  filter: brightness(0.78);
+}
+
+/* 개미로 변신할 때 */
+
+.button-item.changed {
+  animation: pop 0.3s ease-out;
+  cursor: default;
+}
+
+@keyframes pop {
+  0% {
+    scale: 0.85;
+    filter: brightness(0.78);
+  }
+
+  60% {
+    scale: 1.12;
+    filter: brightness(1);
+  }
+
+  100% {
+    scale: 1;
+    filter: brightness(1);
+  }
+}
+
+/* 마우스를 따라가는 개미 */
+
+.ant-trail {
+  position: fixed;
+  width: 28px;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+  z-index: 100;
+  animation: disappear 15s linear forwards;
+}
+
+@keyframes disappear {
+  0%, 85% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+</style>
 </head>
 
 <body>
 
-  <script>
-    let lastX = null;
-    let lastY = null;
+<div id="stage"></div>
 
-    const spacing = 32;
+<script>
 
-    function createAnt(x, y, angle) {
-      const ant = document.createElement('img');
+const stage = document.getElementById('stage');
 
-      ant.src = './ant.png';
-      ant.className = 'ant';
+/* 화면 크기에 맞춰 배경과 단추 확대 */
 
-      ant.style.left = x + 'px';
-      ant.style.top = y + 'px';
+function resizeStage() {
 
-      ant.style.transform =
-        `translate(-50%, -50%) rotate(${angle + 90}deg)`;
+  const scale = Math.max(
+    window.innerWidth / 1651,
+    window.innerHeight / 928
+  );
 
-      document.body.appendChild(ant);
+  stage.style.transform =
+    `translate(-50%, -50%) scale(${scale})`;
 
-      setTimeout(() => {
-        ant.remove();
-      }, 15000);
+}
+
+window.addEventListener('resize', resizeStage);
+
+resizeStage();
+
+
+/* 단추 9개의 위치와 크기 */
+
+const buttons = [
+  { x: 181,  y: 283, w: 204 },
+  { x: 363,  y: 362, w: 146 },
+  { x: 491,  y: 264, w: 108 },
+  { x: 621,  y: 371, w: 182 },
+  { x: 821,  y: 289, w: 143 },
+  { x: 987,  y: 364, w: 155 },
+  { x: 1228, y: 332, w: 200 },
+  { x: 1463, y: 362, w: 202 },
+  { x: 1588, y: 260, w: 87 }
+];
+
+
+/* 단추 생성 및 클릭 효과 */
+
+buttons.forEach((item, index) => {
+
+  const number = index + 1;
+
+  const img = document.createElement('img');
+
+  img.src = `./button${number}.png`;
+  img.className = 'button-item';
+
+  img.style.left = item.x + 'px';
+  img.style.top = item.y + 'px';
+  img.style.width = item.w + 'px';
+
+  img.draggable = false;
+
+  // 개미 이미지 미리 불러오기
+
+  const preload = new Image();
+
+  preload.src = `./ant${number}.png`;
+
+  // 클릭하면 개미로 변신
+
+  img.addEventListener('click', () => {
+
+    if (img.classList.contains('changed')) return;
+
+    img.src = `./ant${number}.png`;
+
+    img.classList.add('changed');
+
+    img.style.cursor = 'default';
+
+  });
+
+  stage.appendChild(img);
+
+});
+
+
+/* 마우스 개미 행렬 */
+
+let lastX = null;
+let lastY = null;
+
+const spacing = 32;
+
+
+/* 개미 생성 */
+
+function createAnt(x, y, angle) {
+
+  const ant = document.createElement('img');
+
+  ant.src = './ant.png';
+
+  ant.className = 'ant-trail';
+
+  ant.style.left = x + 'px';
+
+  ant.style.top = y + 'px';
+
+  ant.style.transform =
+    `translate(-50%, -50%) rotate(${angle + 90}deg)`;
+
+  document.body.appendChild(ant);
+
+  setTimeout(() => {
+    ant.remove();
+  }, 15000);
+
+}
+
+
+/* 마우스 이동 감지 */
+
+document.addEventListener('mousemove', (e) => {
+
+  const x = e.clientX;
+  const y = e.clientY;
+
+  if (lastX === null) {
+
+    lastX = x;
+    lastY = y;
+
+    return;
+
+  }
+
+  const dx = x - lastX;
+  const dy = y - lastY;
+
+  const distance = Math.hypot(dx, dy);
+
+  if (distance >= spacing) {
+
+    const angle =
+      Math.atan2(dy, dx) * 180 / Math.PI;
+
+    const count =
+      Math.floor(distance / spacing);
+
+    const startX = lastX;
+    const startY = lastY;
+
+    for (let i = 1; i <= count; i++) {
+
+      const ratio = i * spacing / distance;
+
+      lastX = startX + dx * ratio;
+      lastY = startY + dy * ratio;
+
+      createAnt(lastX, lastY, angle);
+
     }
 
-    document.addEventListener('mousemove', (e) => {
-      const x = e.clientX;
-      const y = e.clientY;
+  }
 
-      if (lastX === null) {
-        lastX = x;
-        lastY = y;
-        return;
-      }
+});
 
-      const dx = x - lastX;
-      const dy = y - lastY;
-      const distance = Math.hypot(dx, dy);
-
-      if (distance >= spacing) {
-        const angle = Math.atan2(dy, dx) * 180 / Math.PI;
-        const count = Math.floor(distance / spacing);
-        const startX = lastX;
-        const startY = lastY;
-
-        for (let i = 1; i <= count; i++) {
-          const ratio = i * spacing / distance;
-
-          lastX = startX + dx * ratio;
-          lastY = startY + dy * ratio;
-
-          createAnt(lastX, lastY, angle);
-        }
-      }
-    });
-  </script>
+</script>
 
 </body>
 </html>
