@@ -1,0 +1,107 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Confecte</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-image: url('./background2.jpg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+
+    .ant {
+      position: fixed;
+      width: 28px;
+      height: auto;
+      pointer-events: none;
+      user-select: none;
+      z-index: 10;
+      animation: disappear 15s linear forwards;
+    }
+
+    @keyframes disappear {
+      0%, 85% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <script>
+    let lastX = null;
+    let lastY = null;
+
+    const spacing = 32;
+
+    function createAnt(x, y, angle) {
+      const ant = document.createElement('img');
+
+      ant.src = './ant.png';
+      ant.className = 'ant';
+
+      ant.style.left = x + 'px';
+      ant.style.top = y + 'px';
+
+      ant.style.transform =
+        `translate(-50%, -50%) rotate(${angle + 90}deg)`;
+
+      document.body.appendChild(ant);
+
+      setTimeout(() => {
+        ant.remove();
+      }, 15000);
+    }
+
+    document.addEventListener('mousemove', (e) => {
+      const x = e.clientX;
+      const y = e.clientY;
+
+      if (lastX === null) {
+        lastX = x;
+        lastY = y;
+        return;
+      }
+
+      const dx = x - lastX;
+      const dy = y - lastY;
+      const distance = Math.hypot(dx, dy);
+
+      if (distance >= spacing) {
+        const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+        const count = Math.floor(distance / spacing);
+        const startX = lastX;
+        const startY = lastY;
+
+        for (let i = 1; i <= count; i++) {
+          const ratio = i * spacing / distance;
+
+          lastX = startX + dx * ratio;
+          lastY = startY + dy * ratio;
+
+          createAnt(lastX, lastY, angle);
+        }
+      }
+    });
+  </script>
+
+</body>
+</html>
