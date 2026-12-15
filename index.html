@@ -21,7 +21,7 @@ body {
   background: #ffe8be;
 }
 
-/* 배경 */
+/* 메인 배경 */
 
 #stage {
   position: absolute;
@@ -33,7 +33,7 @@ body {
   background: url('./backgroundbasic.jpg') center / 100% 100% no-repeat;
 }
 
-/* 단추 */
+/* 단추 인터랙션 */
 
 .button-item {
   position: absolute;
@@ -100,6 +100,24 @@ body {
   }
 }
 
+/* About 페이지 */
+
+#about-page {
+  position: fixed;
+  inset: 0;
+  background: url('./about.jpg') center / cover no-repeat;
+  z-index: 150;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.45s ease,
+              visibility 0.45s;
+}
+
+body.about-open #about-page {
+  opacity: 1;
+  visibility: visible;
+}
+
 /* 배경 어두워지는 효과 */
 
 #overlay {
@@ -109,7 +127,7 @@ body {
   opacity: 0;
   pointer-events: none;
   z-index: 200;
-  transition: opacity 0.45s ease;
+  transition: opacity 0.65s ease;
 }
 
 body.menu-open #overlay {
@@ -129,7 +147,9 @@ body.menu-open #overlay {
   z-index: 300;
 
   transform: translateX(-55%);
-  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+
+  transition: transform 0.65s
+    cubic-bezier(0.22, 1, 0.36, 1);
 
   pointer-events: none;
 }
@@ -147,7 +167,7 @@ body.menu-open #menu {
   pointer-events: none;
 }
 
-/* 포크에 마우스를 올리는 영역 */
+/* 포크 마우스 감지 영역 */
 
 #fork-trigger {
   position: absolute;
@@ -161,7 +181,7 @@ body.menu-open #menu {
   border: none;
 }
 
-/* 메뉴가 열렸을 때 마우스 감지 영역 */
+/* 메뉴 영역 */
 
 #menu-area {
   position: absolute;
@@ -176,6 +196,42 @@ body.menu-open #menu-area {
   pointer-events: auto;
 }
 
+/* About 메뉴 클릭 영역 */
+
+#about-link {
+  position: absolute;
+  left: 6%;
+  top: 8%;
+  width: 46%;
+  height: 10%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  pointer-events: none;
+}
+
+body.menu-open #about-link {
+  pointer-events: auto;
+}
+
+/* 하단 로고 클릭 영역 */
+
+#home-link {
+  position: absolute;
+  left: 12%;
+  top: 86%;
+  width: 40%;
+  height: 11%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  pointer-events: none;
+}
+
+body.menu-open #home-link {
+  pointer-events: auto;
+}
+
 </style>
 </head>
 
@@ -183,19 +239,51 @@ body.menu-open #menu-area {
 
 <div id="stage"></div>
 
+<div id="about-page"></div>
+
 <div id="overlay"></div>
 
 <div id="menu">
-  <img id="menu-image" src="./menu.png" alt="Confecte menu">
+
+  <img
+    id="menu-image"
+    src="./menu.png"
+    alt="Confecte menu"
+  >
+
   <div id="menu-area"></div>
-  <button id="fork-trigger" aria-label="메뉴 열기"></button>
+
+  <button
+    id="about-link"
+    aria-label="About Confecte"
+  ></button>
+
+  <button
+    id="home-link"
+    aria-label="Home"
+  ></button>
+
+  <button
+    id="fork-trigger"
+    aria-label="메뉴 열기"
+    aria-expanded="false"
+  ></button>
+
 </div>
 
 <script>
 
-/* 배경 화면 크기 조절 */
+/* 요소 불러오기 */
 
 const stage = document.getElementById('stage');
+const menu = document.getElementById('menu');
+const fork = document.getElementById('fork-trigger');
+const overlay = document.getElementById('overlay');
+const aboutLink = document.getElementById('about-link');
+const homeLink = document.getElementById('home-link');
+
+
+/* 화면 크기에 맞춰 배경 확대 */
 
 function resizeStage() {
 
@@ -214,7 +302,7 @@ window.addEventListener('resize', resizeStage);
 resizeStage();
 
 
-/* 단추 위치와 크기 */
+/* 단추 9개의 위치와 크기 */
 
 const buttons = [
   { x: 181,  y: 283, w: 204 },
@@ -229,31 +317,42 @@ const buttons = [
 ];
 
 
-/* 단추 생성 */
+/* 단추 생성 및 클릭 효과 */
 
 buttons.forEach((item, index) => {
 
   const number = index + 1;
+
   const img = document.createElement('img');
 
   img.src = `./button${number}.png`;
+
   img.className = 'button-item';
 
   img.style.left = item.x + 'px';
+
   img.style.top = item.y + 'px';
+
   img.style.width = item.w + 'px';
 
   img.draggable = false;
 
+  // 개미 이미지 미리 불러오기
+
   const preload = new Image();
+
   preload.src = `./ant${number}.png`;
+
+  // 클릭하면 개미로 변신
 
   img.addEventListener('click', () => {
 
     if (img.classList.contains('changed')) return;
 
     img.src = `./ant${number}.png`;
+
     img.classList.add('changed');
+
     img.style.cursor = 'default';
 
   });
@@ -270,14 +369,19 @@ let lastY = null;
 
 const spacing = 32;
 
+
+/* 개미 생성 */
+
 function createAnt(x, y, angle) {
 
   const ant = document.createElement('img');
 
   ant.src = './ant.png';
+
   ant.className = 'ant-trail';
 
   ant.style.left = x + 'px';
+
   ant.style.top = y + 'px';
 
   ant.style.transform =
@@ -291,14 +395,23 @@ function createAnt(x, y, angle) {
 
 }
 
+
+/* 마우스 이동 감지 */
+
 document.addEventListener('mousemove', (e) => {
 
-  // 메뉴가 열려 있을 때는 개미 행렬 생성 중단
+  // 메뉴 또는 About 페이지에서는 개미 생성 중단
 
-  if (document.body.classList.contains('menu-open')) {
+  if (
+    document.body.classList.contains('menu-open') ||
+    document.body.classList.contains('about-open')
+  ) {
+
     lastX = null;
     lastY = null;
+
     return;
+
   }
 
   const x = e.clientX;
@@ -315,6 +428,7 @@ document.addEventListener('mousemove', (e) => {
 
   const dx = x - lastX;
   const dy = y - lastY;
+
   const distance = Math.hypot(dx, dy);
 
   if (distance >= spacing) {
@@ -333,6 +447,7 @@ document.addEventListener('mousemove', (e) => {
       const ratio = i * spacing / distance;
 
       lastX = startX + dx * ratio;
+
       lastY = startY + dy * ratio;
 
       createAnt(lastX, lastY, angle);
@@ -346,38 +461,59 @@ document.addEventListener('mousemove', (e) => {
 
 /* 메뉴 슬라이드 인터랙션 */
 
-const menu = document.getElementById('menu');
-const fork = document.getElementById('fork-trigger');
-const menuArea = document.getElementById('menu-area');
-const overlay = document.getElementById('overlay');
-
 let closeTimer;
+
 let openingUntil = 0;
 
+let reopenBlockedUntil = 0;
+
+const slideDuration = 650;
+
+
+/* 메뉴 열기 */
+
 function openMenu() {
+
+  if (performance.now() < reopenBlockedUntil) {
+    return;
+  }
 
   clearTimeout(closeTimer);
 
   if (!document.body.classList.contains('menu-open')) {
-    openingUntil = performance.now() + 500;
+
+    openingUntil =
+      performance.now() + slideDuration + 50;
+
   }
 
   document.body.classList.add('menu-open');
+
   fork.setAttribute('aria-expanded', 'true');
 
 }
+
+
+/* 메뉴 닫기 */
 
 function closeMenu() {
 
   clearTimeout(closeTimer);
 
   document.body.classList.remove('menu-open');
+
   fork.setAttribute('aria-expanded', 'false');
+
+  reopenBlockedUntil =
+    performance.now() + slideDuration + 50;
 
   lastX = null;
   lastY = null;
 
 }
+
+
+/* 메뉴에서 마우스를 벗어나면 닫기 */
 
 function scheduleClose() {
 
@@ -385,42 +521,108 @@ function scheduleClose() {
 
   closeTimer = setTimeout(() => {
 
-    if (!fork.matches(':hover') &&
-        !menuArea.matches(':hover')) {
+    if (
+      !fork.matches(':hover') &&
+      !document.getElementById('menu-area').matches(':hover') &&
+      !aboutLink.matches(':hover') &&
+      !homeLink.matches(':hover')
+    ) {
+
       closeMenu();
+
     }
 
   }, Math.max(180, openingUntil - performance.now()));
 
 }
 
-// 포크에 마우스를 올리면 열기
+
+/* 포크에 마우스를 올리면 열기 */
 
 fork.addEventListener('mouseenter', openMenu);
 
-// 메뉴 위에 있는 동안 열린 상태 유지
 
-menuArea.addEventListener('mouseenter', () => {
-  clearTimeout(closeTimer);
+/* 메뉴 위에 있는 동안 열린 상태 유지 */
+
+[
+  document.getElementById('menu-area'),
+  aboutLink,
+  homeLink,
+  fork
+].forEach(element => {
+
+  element.addEventListener('mouseenter', () => {
+
+    clearTimeout(closeTimer);
+
+  });
+
+  element.addEventListener('mouseleave', scheduleClose);
+
 });
 
-// 마우스가 메뉴에서 벗어나면 닫기
 
-fork.addEventListener('mouseleave', scheduleClose);
-menuArea.addEventListener('mouseleave', scheduleClose);
-
-// 어두워진 배경을 클릭해도 닫기
+/* 어두워진 배경 클릭 시 닫기 */
 
 overlay.addEventListener('click', closeMenu);
 
-// 모바일에서도 포크를 눌러 열기
+
+/* 포크 클릭으로도 열기 */
 
 fork.addEventListener('click', openMenu);
 
-// ESC 키로 메뉴 닫기
+
+/* ESC 키로 메뉴 닫기 */
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeMenu();
+
+  if (e.key === 'Escape') {
+
+    closeMenu();
+
+  }
+
+});
+
+
+/* About 이미지 미리 불러오기 */
+
+const aboutPreload = new Image();
+
+aboutPreload.src = './about.jpg';
+
+
+/* About Confecte 페이지 전환 */
+
+aboutLink.addEventListener('click', () => {
+
+  clearTimeout(closeTimer);
+
+  document.body.classList.add('about-open');
+
+  // 메뉴 자동으로 왼쪽으로 접기
+
+  closeMenu();
+
+  // 기존 개미 행렬 제거
+
+  document.querySelectorAll('.ant-trail').forEach(ant => {
+
+    ant.remove();
+
+  });
+
+});
+
+
+/* 하단 브랜드 로고 클릭 시 메인으로 복귀 */
+
+homeLink.addEventListener('click', () => {
+
+  document.body.classList.remove('about-open');
+
+  closeMenu();
+
 });
 
 </script>
