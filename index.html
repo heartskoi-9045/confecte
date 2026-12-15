@@ -127,7 +127,7 @@ body.about-open #about-page {
   opacity: 0;
   pointer-events: none;
   z-index: 200;
-  transition: opacity 0.65s ease;
+  transition: opacity 0.9s ease;
 }
 
 body.menu-open #overlay {
@@ -148,7 +148,7 @@ body.menu-open #overlay {
 
   transform: translateX(-55%);
 
-  transition: transform 0.65s
+  transition: transform 0.9s
     cubic-bezier(0.22, 1, 0.36, 1);
 
   pointer-events: none;
@@ -196,31 +196,13 @@ body.menu-open #menu-area {
   pointer-events: auto;
 }
 
-/* About 메뉴 클릭 영역 */
+/* Home 메뉴 클릭 영역 */
 
-#about-link {
+#home-link {
   position: absolute;
   left: 6%;
   top: 8%;
   width: 46%;
-  height: 10%;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  pointer-events: none;
-}
-
-body.menu-open #about-link {
-  pointer-events: auto;
-}
-
-/* 하단 로고 클릭 영역 */
-
-#home-link {
-  position: absolute;
-  left: 12%;
-  top: 86%;
-  width: 40%;
   height: 11%;
   background: transparent;
   border: none;
@@ -229,6 +211,24 @@ body.menu-open #about-link {
 }
 
 body.menu-open #home-link {
+  pointer-events: auto;
+}
+
+/* About 메뉴 클릭 영역 */
+
+#about-link {
+  position: absolute;
+  left: 6%;
+  top: 21%;
+  width: 46%;
+  height: 11%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  pointer-events: none;
+}
+
+body.menu-open #about-link {
   pointer-events: auto;
 }
 
@@ -247,20 +247,20 @@ body.menu-open #home-link {
 
   <img
     id="menu-image"
-    src="./menu.png"
+    src="./menu2.png"
     alt="Confecte menu"
   >
 
   <div id="menu-area"></div>
 
   <button
-    id="about-link"
-    aria-label="About Confecte"
+    id="home-link"
+    aria-label="Home"
   ></button>
 
   <button
-    id="home-link"
-    aria-label="Home"
+    id="about-link"
+    aria-label="About Confecte"
   ></button>
 
   <button
@@ -279,6 +279,7 @@ const stage = document.getElementById('stage');
 const menu = document.getElementById('menu');
 const fork = document.getElementById('fork-trigger');
 const overlay = document.getElementById('overlay');
+const menuArea = document.getElementById('menu-area');
 const aboutLink = document.getElementById('about-link');
 const homeLink = document.getElementById('home-link');
 
@@ -467,7 +468,7 @@ let openingUntil = 0;
 
 let reopenBlockedUntil = 0;
 
-const slideDuration = 650;
+const slideDuration = 900;
 
 
 /* 메뉴 열기 */
@@ -523,7 +524,7 @@ function scheduleClose() {
 
     if (
       !fork.matches(':hover') &&
-      !document.getElementById('menu-area').matches(':hover') &&
+      !menuArea.matches(':hover') &&
       !aboutLink.matches(':hover') &&
       !homeLink.matches(':hover')
     ) {
@@ -545,7 +546,7 @@ fork.addEventListener('mouseenter', openMenu);
 /* 메뉴 위에 있는 동안 열린 상태 유지 */
 
 [
-  document.getElementById('menu-area'),
+  menuArea,
   aboutLink,
   homeLink,
   fork
@@ -615,11 +616,15 @@ aboutLink.addEventListener('click', () => {
 });
 
 
-/* 하단 브랜드 로고 클릭 시 메인으로 복귀 */
+/* Home 클릭 시 메인 화면으로 복귀 */
 
 homeLink.addEventListener('click', () => {
 
+  clearTimeout(closeTimer);
+
   document.body.classList.remove('about-open');
+
+  // 메뉴 자동으로 왼쪽으로 접기
 
   closeMenu();
 
