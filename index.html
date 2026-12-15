@@ -33,7 +33,7 @@ body {
   background: url('./backgroundbasic.jpg') center / 100% 100% no-repeat;
 }
 
-/* 단추 기본 설정 */
+/* 단추 */
 
 .button-item {
   position: absolute;
@@ -46,21 +46,15 @@ body {
               filter 0.12s ease;
 }
 
-/* 마우스를 올렸을 때 */
-
 .button-item:not(.changed):hover {
   scale: 1.06;
   filter: brightness(1.04);
 }
 
-/* 단추를 누르고 있을 때 */
-
 .button-item:not(.changed):active {
   scale: 0.85;
   filter: brightness(0.78);
 }
-
-/* 개미로 변신할 때 */
 
 .button-item.changed {
   animation: pop 0.3s ease-out;
@@ -84,7 +78,7 @@ body {
   }
 }
 
-/* 마우스를 따라가는 개미 */
+/* 마우스 개미 행렬 */
 
 .ant-trail {
   position: fixed;
@@ -106,6 +100,82 @@ body {
   }
 }
 
+/* 배경 어두워지는 효과 */
+
+#overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.28);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 200;
+  transition: opacity 0.45s ease;
+}
+
+body.menu-open #overlay {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 슬라이드 메뉴 */
+
+#menu {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  height: 100dvh;
+  aspect-ratio: 666 / 769;
+  z-index: 300;
+
+  transform: translateX(-55%);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+
+  pointer-events: none;
+}
+
+body.menu-open #menu {
+  transform: translateX(0);
+}
+
+#menu-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+/* 포크에 마우스를 올리는 영역 */
+
+#fork-trigger {
+  position: absolute;
+  left: 57.5%;
+  top: 4%;
+  width: 42.5%;
+  height: 9%;
+  cursor: pointer;
+  pointer-events: auto;
+  background: transparent;
+  border: none;
+}
+
+/* 메뉴가 열렸을 때 마우스 감지 영역 */
+
+#menu-area {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 64%;
+  height: 100%;
+  pointer-events: none;
+}
+
+body.menu-open #menu-area {
+  pointer-events: auto;
+}
+
 </style>
 </head>
 
@@ -113,11 +183,19 @@ body {
 
 <div id="stage"></div>
 
+<div id="overlay"></div>
+
+<div id="menu">
+  <img id="menu-image" src="./menu.png" alt="Confecte menu">
+  <div id="menu-area"></div>
+  <button id="fork-trigger" aria-label="메뉴 열기"></button>
+</div>
+
 <script>
 
-const stage = document.getElementById('stage');
+/* 배경 화면 크기 조절 */
 
-/* 화면 크기에 맞춰 배경과 단추 확대 */
+const stage = document.getElementById('stage');
 
 function resizeStage() {
 
@@ -136,7 +214,7 @@ window.addEventListener('resize', resizeStage);
 resizeStage();
 
 
-/* 단추 9개의 위치와 크기 */
+/* 단추 위치와 크기 */
 
 const buttons = [
   { x: 181,  y: 283, w: 204 },
@@ -151,12 +229,11 @@ const buttons = [
 ];
 
 
-/* 단추 생성 및 클릭 효과 */
+/* 단추 생성 */
 
 buttons.forEach((item, index) => {
 
   const number = index + 1;
-
   const img = document.createElement('img');
 
   img.src = `./button${number}.png`;
@@ -168,22 +245,15 @@ buttons.forEach((item, index) => {
 
   img.draggable = false;
 
-  // 개미 이미지 미리 불러오기
-
   const preload = new Image();
-
   preload.src = `./ant${number}.png`;
-
-  // 클릭하면 개미로 변신
 
   img.addEventListener('click', () => {
 
     if (img.classList.contains('changed')) return;
 
     img.src = `./ant${number}.png`;
-
     img.classList.add('changed');
-
     img.style.cursor = 'default';
 
   });
@@ -200,19 +270,14 @@ let lastY = null;
 
 const spacing = 32;
 
-
-/* 개미 생성 */
-
 function createAnt(x, y, angle) {
 
   const ant = document.createElement('img');
 
   ant.src = './ant.png';
-
   ant.className = 'ant-trail';
 
   ant.style.left = x + 'px';
-
   ant.style.top = y + 'px';
 
   ant.style.transform =
@@ -226,10 +291,15 @@ function createAnt(x, y, angle) {
 
 }
 
-
-/* 마우스 이동 감지 */
-
 document.addEventListener('mousemove', (e) => {
+
+  // 메뉴가 열려 있을 때는 개미 행렬 생성 중단
+
+  if (document.body.classList.contains('menu-open')) {
+    lastX = null;
+    lastY = null;
+    return;
+  }
 
   const x = e.clientX;
   const y = e.clientY;
@@ -245,7 +315,6 @@ document.addEventListener('mousemove', (e) => {
 
   const dx = x - lastX;
   const dy = y - lastY;
-
   const distance = Math.hypot(dx, dy);
 
   if (distance >= spacing) {
@@ -272,6 +341,86 @@ document.addEventListener('mousemove', (e) => {
 
   }
 
+});
+
+
+/* 메뉴 슬라이드 인터랙션 */
+
+const menu = document.getElementById('menu');
+const fork = document.getElementById('fork-trigger');
+const menuArea = document.getElementById('menu-area');
+const overlay = document.getElementById('overlay');
+
+let closeTimer;
+let openingUntil = 0;
+
+function openMenu() {
+
+  clearTimeout(closeTimer);
+
+  if (!document.body.classList.contains('menu-open')) {
+    openingUntil = performance.now() + 500;
+  }
+
+  document.body.classList.add('menu-open');
+  fork.setAttribute('aria-expanded', 'true');
+
+}
+
+function closeMenu() {
+
+  clearTimeout(closeTimer);
+
+  document.body.classList.remove('menu-open');
+  fork.setAttribute('aria-expanded', 'false');
+
+  lastX = null;
+  lastY = null;
+
+}
+
+function scheduleClose() {
+
+  clearTimeout(closeTimer);
+
+  closeTimer = setTimeout(() => {
+
+    if (!fork.matches(':hover') &&
+        !menuArea.matches(':hover')) {
+      closeMenu();
+    }
+
+  }, Math.max(180, openingUntil - performance.now()));
+
+}
+
+// 포크에 마우스를 올리면 열기
+
+fork.addEventListener('mouseenter', openMenu);
+
+// 메뉴 위에 있는 동안 열린 상태 유지
+
+menuArea.addEventListener('mouseenter', () => {
+  clearTimeout(closeTimer);
+});
+
+// 마우스가 메뉴에서 벗어나면 닫기
+
+fork.addEventListener('mouseleave', scheduleClose);
+menuArea.addEventListener('mouseleave', scheduleClose);
+
+// 어두워진 배경을 클릭해도 닫기
+
+overlay.addEventListener('click', closeMenu);
+
+// 모바일에서도 포크를 눌러 열기
+
+fork.addEventListener('click', openMenu);
+
+// ESC 키로 메뉴 닫기
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeMenu();
 });
 
 </script>
